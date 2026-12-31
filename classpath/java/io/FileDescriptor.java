@@ -15,9 +15,13 @@ public class FileDescriptor {
   public static final FileDescriptor out = new FileDescriptor(1);
   public static final FileDescriptor err = new FileDescriptor(2);
 
+  // Android exposes the raw file descriptor as a public int field; native
+  // guest code reads it to pass asset/APK descriptors to the kernel.
+  public int descriptor;
   final int value;
 
   public FileDescriptor(int value) {
+    this.descriptor = value;
     this.value = value;
   }
 

@@ -4,11 +4,15 @@ name = avian
 version := $(shell grep version gradle.properties | cut -d'=' -f2)
 
 get-java-version = $(shell "$1" -version 2>&1 \
-		| grep -E 'version "1|version "9' \
-		| sed -e 's/.*version "1.\([^.]*\).*/\1/' \
-					-e 's/.*version "9.*/9/')
+		| sed -n 's/.*version "1\.\([0-9]*\).*/\1/p; s/.*version "\([0-9][0-9]*\).*/\1/p' \
+		| head -1)
 
 java-version := $(call get-java-version,$(JAVA_HOME)/bin/java)
+ifneq ($(filter 1 2 3 4 5 6 7,$(java-version)),)
+	javac-version = 1.$(java-version)
+else
+	javac-version = 8
+endif
 
 build-arch := $(shell uname -m \
 	| sed 's/^i.86$$/i386/' \
@@ -1811,7 +1815,7 @@ $(generated-code): %.cpp: $(src)/types.def $(generator) $(classpath-dep)
 $(classpath-dep): $(classpath-sources) $(classpath-jar-dep)
 	@echo "compiling classpath classes"
 	@mkdir -p $(classpath-build)
-	$(javac) -source 1.$(java-version) -target 1.$(java-version) \
+	$(javac) -source $(javac-version) -target $(javac-version) \
 		-d $(classpath-build) -bootclasspath $(boot-classpath) \
 		$(classpath-sources)
 	@touch $(@)
@@ -1887,7 +1891,7 @@ $(test-dep): $(test-sources) $(test-library)
 	@mkdir -p $(test-build)
 	files="$(shell $(MAKE) -s --no-print-directory build=$(build) $(test-classes))"; \
 	if test -n "$${files}"; then \
-		$(javac) -source 1.$(java-version) -target 1.$(java-version) \
+		$(javac) -source $(javac-version) -target $(javac-version) \
 			-classpath $(test-build) -d $(test-build) -bootclasspath $(boot-classpath) $${files}; \
 	fi
 	$(javac) -source 1.2 -target 1.1 -XDjsrlimit=0 -d $(test-build) \
@@ -1899,7 +1903,7 @@ $(test-extra-dep): $(test-extra-sources)
 	@mkdir -p $(test-build)
 	files="$(shell $(MAKE) -s --no-print-directory build=$(build) $(test-extra-classes))"; \
 	if test -n "$${files}"; then \
-		$(javac) -source 1.$(java-version) -target 1.$(java-version) \
+		$(javac) -source $(javac-version) -target $(javac-version) \
 			-d $(test-build) -bootclasspath $(boot-classpath) $${files}; \
 	fi
 	@touch $(@)

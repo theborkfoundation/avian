@@ -28,7 +28,33 @@
 #include <stdio.h>
 #include <inttypes.h>
 #include "avian/types.h"
+// glibc 2.39 exposes C23 narrowing functions in math.h that collide with
+// Avian's VM opcode enum names when `using namespace vm;` is in effect.
+#define fadd glibc_fadd
+#define fdiv glibc_fdiv
+#define ffma glibc_ffma
+#define fmul glibc_fmul
+#define fsqrt glibc_fsqrt
+#define fsub glibc_fsub
+#define faddl glibc_faddl
+#define fdivl glibc_fdivl
+#define ffmal glibc_ffmal
+#define fmull glibc_fmull
+#define fsqrtl glibc_fsqrtl
+#define fsubl glibc_fsubl
 #include <math.h>
+#undef fadd
+#undef fdiv
+#undef ffma
+#undef fmul
+#undef fsqrt
+#undef fsub
+#undef faddl
+#undef fdivl
+#undef ffmal
+#undef fmull
+#undef fsqrtl
+#undef fsubl
 
 #ifdef UNUSED
 #undef UNUSED
