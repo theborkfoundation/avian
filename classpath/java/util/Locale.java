@@ -53,6 +53,15 @@ public class Locale {
     return DEFAULT;
   }
 
+  public String toLanguageTag() {
+    String lang = language == null ? "" : language;
+    String ctry = country == null ? "" : country;
+    String vr = variant == null ? "" : variant;
+    if (ctry.length() == 0 && vr.length() == 0) return lang;
+    if (vr.length() == 0) return lang + "-" + ctry;
+    return lang + "-" + ctry + "-" + vr;
+  }
+
   public final String toString() {
     boolean hasLanguage = language != "";
     boolean hasCountry  = country  != "";

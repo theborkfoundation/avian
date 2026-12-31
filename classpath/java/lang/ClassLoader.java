@@ -125,6 +125,11 @@ public abstract class ClassLoader {
     throw new ClassNotFoundException();
   }
 
+  // Android's ClassLoader exposes this hook for native library lookup.
+  public String findLibrary(String name) {
+    return null;
+  }
+
   protected Class reallyFindLoadedClass(String name) {
     return null;
   }
