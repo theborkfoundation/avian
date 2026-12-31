@@ -2062,9 +2062,8 @@ $(lzma-loader): $(src)/lzma/load.cpp
 
 $(build)/classpath.jar: $(classpath-dep) $(classpath-jar-dep)
 	@echo "creating $(@)"
-	(wd=$$(pwd) && \
-	 cd $(classpath-build) && \
-	 $(jar) c0f "$$($(native-path) "$${wd}/$(@)")" .)
+	mkdir -p $(dir $(@))
+	(cd $(classpath-build) && $(jar) c0f "$(abspath $(@))" .)
 
 $(classpath-object): $(build)/classpath.jar $(converter)
 	@echo "creating $(@)"
