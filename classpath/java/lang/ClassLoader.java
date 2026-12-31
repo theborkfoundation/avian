@@ -226,7 +226,9 @@ public abstract class ClassLoader {
   }
 
   protected String findLibrary(String name) {
-    System.err.println("[jvm] ClassLoader.findLibrary(" + name + ")");
+    if (name == null) return null;
+    java.io.File lib = new java.io.File("lib/arm64-v8a/lib" + name + ".so");
+    if (lib.exists()) return lib.getAbsolutePath();
     return null;
   }
 
