@@ -1497,10 +1497,15 @@ jfieldID JNICALL
                            reinterpret_cast<uintptr_t>(spec)};
 
   jfieldID id = run(t, getFieldID, arguments);
-  if (!id && traceJNI()) {
-    fprintf(stderr, "[jvm] GetFieldID failed: %s.%s:%s\n",
-            (*c)->vmClass()->name()->body().begin(), name, spec);
-    tracePendingException(t);
+  if (traceJNI()) {
+    if (!id) {
+      fprintf(stderr, "[jvm] GetFieldID failed: %s.%s:%s\n",
+              (*c)->vmClass()->name()->body().begin(), name, spec);
+      tracePendingException(t);
+    } else {
+      fprintf(stderr, "[jvm] GetFieldID ok: %s.%s:%s\n",
+              (*c)->vmClass()->name()->body().begin(), name, spec);
+    }
   }
   return id;
 }
@@ -1513,10 +1518,15 @@ jfieldID JNICALL
                            reinterpret_cast<uintptr_t>(spec)};
 
   jfieldID id = run(t, getFieldID, arguments);
-  if (!id && traceJNI()) {
-    fprintf(stderr, "[jvm] GetStaticFieldID failed: %s.%s:%s\n",
-            (*c)->vmClass()->name()->body().begin(), name, spec);
-    tracePendingException(t);
+  if (traceJNI()) {
+    if (!id) {
+      fprintf(stderr, "[jvm] GetStaticFieldID failed: %s.%s:%s\n",
+              (*c)->vmClass()->name()->body().begin(), name, spec);
+      tracePendingException(t);
+    } else {
+      fprintf(stderr, "[jvm] GetStaticFieldID ok: %s.%s:%s\n",
+              (*c)->vmClass()->name()->body().begin(), name, spec);
+    }
   }
   return id;
 }
@@ -1540,8 +1550,13 @@ uint64_t getObjectField(Thread* t, uintptr_t* arguments)
   PROTECT(t, field);
   ACQUIRE_FIELD_FOR_READ(t, field);
 
-  return reinterpret_cast<uintptr_t>(
-      makeLocalReference(t, fieldAtOffset<object>(*o, field->offset())));
+  object v = fieldAtOffset<object>(*o, field->offset());
+  if (traceJNI()) {
+    fprintf(stderr, "[jvm] GetObjectField %s.%s -> %s\n",
+            objectClass(t, *o)->name()->body().begin(),
+            field->name()->body().begin(), v ? "obj" : "NULL");
+  }
+  return reinterpret_cast<uintptr_t>(makeLocalReference(t, v));
 }
 
 jobject JNICALL GetObjectField(Thread* t, jobject o, jfieldID field)
