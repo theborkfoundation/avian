@@ -3203,6 +3203,11 @@ uint64_t registerNatives(Thread* t, uintptr_t* arguments)
           abort(t);
         }
       } else {
+        if (traceJNI()) {
+          fprintf(stderr, "[jvm] RegisterNatives ok: %s.%s%s = %p\n",
+                  (*c)->vmClass()->name()->body().begin(),
+                  methods[i].name, sig, methods[i].function);
+        }
         registerNative(t, method, methods[i].function);
       }
     }
