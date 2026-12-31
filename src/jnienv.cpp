@@ -479,6 +479,10 @@ uint64_t getObjectClass(Thread* t, uintptr_t* arguments)
 
 jclass JNICALL GetObjectClass(Thread* t, jobject o)
 {
+  if (!o && traceJNI()) {
+    fprintf(stderr, "[jvm] GetObjectClass NULL caller=%p\n",
+            __builtin_return_address(0));
+  }
   uintptr_t arguments[] = {reinterpret_cast<uintptr_t>(o)};
 
   return reinterpret_cast<jclass>(run(t, getObjectClass, arguments));
