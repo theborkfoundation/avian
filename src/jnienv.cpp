@@ -30,6 +30,14 @@ bool traceJNI()
   return v != 0;
 }
 
+void tracePendingException(Thread* t)
+{
+  if (t->exception) {
+    fprintf(stderr, "[jvm] pending exception:\n");
+    printTrace(t, t->exception);
+  }
+}
+
 
 namespace local {
 
@@ -376,6 +384,7 @@ jclass JNICALL FindClass(Thread* t, const char* name)
   jclass c = reinterpret_cast<jclass>(run(t, findClass, arguments));
   if (!c && traceJNI()) {
     fprintf(stderr, "[jvm] FindClass failed: %s\n", name);
+    tracePendingException(t);
   }
   return c;
 }
@@ -571,6 +580,7 @@ jmethodID JNICALL
   if (!id && traceJNI()) {
     fprintf(stderr, "[jvm] GetMethodID failed: %s.%s%s\n",
             (*c)->vmClass()->name()->body().begin(), name, spec);
+    tracePendingException(t);
   }
   return id;
 }
@@ -599,6 +609,7 @@ jmethodID JNICALL
   if (!id && traceJNI()) {
     fprintf(stderr, "[jvm] GetStaticMethodID failed: %s.%s%s\n",
             (*c)->vmClass()->name()->body().begin(), name, spec);
+    tracePendingException(t);
   }
   return id;
 }
@@ -1460,6 +1471,7 @@ jfieldID JNICALL
   if (!id && traceJNI()) {
     fprintf(stderr, "[jvm] GetFieldID failed: %s.%s:%s\n",
             (*c)->vmClass()->name()->body().begin(), name, spec);
+    tracePendingException(t);
   }
   return id;
 }
@@ -1475,6 +1487,7 @@ jfieldID JNICALL
   if (!id && traceJNI()) {
     fprintf(stderr, "[jvm] GetStaticFieldID failed: %s.%s:%s\n",
             (*c)->vmClass()->name()->body().begin(), name, spec);
+    tracePendingException(t);
   }
   return id;
 }
