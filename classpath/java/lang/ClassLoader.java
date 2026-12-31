@@ -226,6 +226,7 @@ public abstract class ClassLoader {
   }
 
   protected String findLibrary(String name) {
+    System.err.println("[jvm] ClassLoader.findLibrary(" + name + ")");
     return null;
   }
 
