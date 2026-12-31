@@ -569,7 +569,8 @@ jmethodID JNICALL
 
   jmethodID id = run(t, getMethodID, arguments);
   if (!id && traceJNI()) {
-    fprintf(stderr, "[jvm] GetMethodID failed: %s%s\n", name, spec);
+    fprintf(stderr, "[jvm] GetMethodID failed: %s.%s%s\n",
+            (*c)->vmClass()->name()->body().begin(), name, spec);
   }
   return id;
 }
@@ -596,7 +597,8 @@ jmethodID JNICALL
 
   jmethodID id = run(t, getStaticMethodID, arguments);
   if (!id && traceJNI()) {
-    fprintf(stderr, "[jvm] GetStaticMethodID failed: %s%s\n", name, spec);
+    fprintf(stderr, "[jvm] GetStaticMethodID failed: %s.%s%s\n",
+            (*c)->vmClass()->name()->body().begin(), name, spec);
   }
   return id;
 }
@@ -1456,7 +1458,8 @@ jfieldID JNICALL
 
   jfieldID id = run(t, getFieldID, arguments);
   if (!id && traceJNI()) {
-    fprintf(stderr, "[jvm] GetFieldID failed: %s:%s\n", name, spec);
+    fprintf(stderr, "[jvm] GetFieldID failed: %s.%s:%s\n",
+            (*c)->vmClass()->name()->body().begin(), name, spec);
   }
   return id;
 }
@@ -1470,7 +1473,8 @@ jfieldID JNICALL
 
   jfieldID id = run(t, getFieldID, arguments);
   if (!id && traceJNI()) {
-    fprintf(stderr, "[jvm] GetStaticFieldID failed: %s:%s\n", name, spec);
+    fprintf(stderr, "[jvm] GetStaticFieldID failed: %s.%s:%s\n",
+            (*c)->vmClass()->name()->body().begin(), name, spec);
   }
   return id;
 }
