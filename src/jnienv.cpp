@@ -20,6 +20,17 @@ using namespace vm;
 
 namespace {
 
+bool traceJNI()
+{
+  static int v = -1;
+  if (v < 0) {
+    const char* e = getenv("AVIAN_TRACE_JNI");
+    v = (e && *e && *e != '0') ? 1 : 0;
+  }
+  return v != 0;
+}
+
+
 namespace local {
 
 jint JNICALL AttachCurrentThread(Machine* m, Thread** t, void*)
@@ -362,7 +373,11 @@ jclass JNICALL FindClass(Thread* t, const char* name)
 {
   uintptr_t arguments[] = {reinterpret_cast<uintptr_t>(name)};
 
-  return reinterpret_cast<jclass>(run(t, findClass, arguments));
+  jclass c = reinterpret_cast<jclass>(run(t, findClass, arguments));
+  if (!c && traceJNI()) {
+    fprintf(stderr, "[jvm] FindClass failed: %s\n", name);
+  }
+  return c;
 }
 
 uint64_t throwNew(Thread* t, uintptr_t* arguments)
@@ -552,7 +567,11 @@ jmethodID JNICALL
                            reinterpret_cast<uintptr_t>(name),
                            reinterpret_cast<uintptr_t>(spec)};
 
-  return run(t, getMethodID, arguments);
+  jmethodID id = run(t, getMethodID, arguments);
+  if (!id && traceJNI()) {
+    fprintf(stderr, "[jvm] GetMethodID failed: %s%s\n", name, spec);
+  }
+  return id;
 }
 
 uint64_t getStaticMethodID(Thread* t, uintptr_t* arguments)
@@ -575,7 +594,11 @@ jmethodID JNICALL
                            reinterpret_cast<uintptr_t>(name),
                            reinterpret_cast<uintptr_t>(spec)};
 
-  return run(t, getStaticMethodID, arguments);
+  jmethodID id = run(t, getStaticMethodID, arguments);
+  if (!id && traceJNI()) {
+    fprintf(stderr, "[jvm] GetStaticMethodID failed: %s%s\n", name, spec);
+  }
+  return id;
 }
 
 GcMethod* getMethod(Thread* t, jmethodID m)
@@ -1431,7 +1454,11 @@ jfieldID JNICALL
                            reinterpret_cast<uintptr_t>(name),
                            reinterpret_cast<uintptr_t>(spec)};
 
-  return run(t, getFieldID, arguments);
+  jfieldID id = run(t, getFieldID, arguments);
+  if (!id && traceJNI()) {
+    fprintf(stderr, "[jvm] GetFieldID failed: %s:%s\n", name, spec);
+  }
+  return id;
 }
 
 jfieldID JNICALL
@@ -1441,7 +1468,11 @@ jfieldID JNICALL
                            reinterpret_cast<uintptr_t>(name),
                            reinterpret_cast<uintptr_t>(spec)};
 
-  return run(t, getFieldID, arguments);
+  jfieldID id = run(t, getFieldID, arguments);
+  if (!id && traceJNI()) {
+    fprintf(stderr, "[jvm] GetStaticFieldID failed: %s:%s\n", name, spec);
+  }
+  return id;
 }
 
 GcField* getField(Thread* t, jfieldID f)
@@ -3087,6 +3118,11 @@ uint64_t registerNatives(Thread* t, uintptr_t* arguments)
         // The JNI spec says we must throw a NoSuchMethodError in this
         // case, but that would prevent using a code shrinker like
         // ProGuard effectively.  Instead, we just ignore it.
+        if (traceJNI()) {
+          fprintf(stderr, "[jvm] RegisterNatives missing: %s.%s%s\n",
+                  (*c)->vmClass()->name()->body().begin(),
+                  methods[i].name, sig);
+        }
 
         if (false) {
           fprintf(stderr,
