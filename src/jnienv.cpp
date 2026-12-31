@@ -1097,7 +1097,12 @@ GcMethod* getStaticMethod(Thread* t, jmethodID m)
       = cast<GcMethod>(t, roots(t)->jNIMethodTable()->body()[m - 1]);
 
   assertT(t, method->flags() & ACC_STATIC);
-
+  if (traceJNI()) {
+    fprintf(stderr, "[jvm] static %s.%s%s\n",
+            method->class_()->name()->body().begin(),
+            method->name()->body().begin(),
+            method->spec()->body().begin());
+  }
   return method;
 }
 
