@@ -465,7 +465,14 @@ jboolean JNICALL ExceptionCheck(Thread* t)
 uint64_t getObjectClass(Thread* t, uintptr_t* arguments)
 {
   jobject o = reinterpret_cast<jobject>(arguments[0]);
-
+  if (traceJNI()) {
+    if (!o) {
+      fprintf(stderr, "[jvm] GetObjectClass(NULL)\n");
+    } else {
+      fprintf(stderr, "[jvm] GetObjectClass %s\n",
+              objectClass(t, *o)->name()->body().begin());
+    }
+  }
   return reinterpret_cast<uint64_t>(
       makeLocalReference(t, getJClass(t, objectClass(t, *o))));
 }
