@@ -580,16 +580,6 @@ jmethodID JNICALL
   if (!id && traceJNI()) {
     fprintf(stderr, "[jvm] GetMethodID failed: %s.%s%s\n",
             (*c)->vmClass()->name()->body().begin(), name, spec);
-    GcArray* mt = cast<GcArray>(t, (*c)->vmClass()->methodTable());
-    fprintf(stderr, "[jvm] methodTable=%p length=%u\n", (void*)mt,
-            mt ? mt->length() : 0);
-    if (mt) {
-      for (unsigned i = 0; i < mt->length(); ++i) {
-        GcMethod* mm = cast<GcMethod>(t, mt->body()[i]);
-        fprintf(stderr, "[jvm]   %s %s\n",
-                mm->name()->body().begin(), mm->spec()->body().begin());
-      }
-    }
     tracePendingException(t);
   }
   return id;
