@@ -236,6 +236,9 @@ const char* JNICALL GetStringUTFChars(Thread* t, jstring s, jboolean* isCopy)
 
   if (isCopy)
     *isCopy = true;
+  if (traceJNI()) {
+    fprintf(stderr, "[jvm] GetStringUTFChars -> %.100s\n", chars);
+  }
   return chars;
 }
 
@@ -382,9 +385,13 @@ jclass JNICALL FindClass(Thread* t, const char* name)
   uintptr_t arguments[] = {reinterpret_cast<uintptr_t>(name)};
 
   jclass c = reinterpret_cast<jclass>(run(t, findClass, arguments));
-  if (!c && traceJNI()) {
-    fprintf(stderr, "[jvm] FindClass failed: %s\n", name);
-    tracePendingException(t);
+  if (traceJNI()) {
+    if (!c) {
+      fprintf(stderr, "[jvm] FindClass failed: %s\n", name);
+      tracePendingException(t);
+    } else {
+      fprintf(stderr, "[jvm] FindClass ok: %s\n", name);
+    }
   }
   return c;
 }
@@ -577,10 +584,15 @@ jmethodID JNICALL
                            reinterpret_cast<uintptr_t>(spec)};
 
   jmethodID id = run(t, getMethodID, arguments);
-  if (!id && traceJNI()) {
-    fprintf(stderr, "[jvm] GetMethodID failed: %s.%s%s\n",
-            (*c)->vmClass()->name()->body().begin(), name, spec);
-    tracePendingException(t);
+  if (traceJNI()) {
+    if (!id) {
+      fprintf(stderr, "[jvm] GetMethodID failed: %s.%s%s\n",
+              (*c)->vmClass()->name()->body().begin(), name, spec);
+      tracePendingException(t);
+    } else {
+      fprintf(stderr, "[jvm] GetMethodID ok: %s.%s%s\n",
+              (*c)->vmClass()->name()->body().begin(), name, spec);
+    }
   }
   return id;
 }
@@ -622,7 +634,12 @@ GcMethod* getMethod(Thread* t, jmethodID m)
       = cast<GcMethod>(t, roots(t)->jNIMethodTable()->body()[m - 1]);
 
   assertT(t, (method->flags() & ACC_STATIC) == 0);
-
+  if (traceJNI()) {
+    fprintf(stderr, "[jvm] call %s.%s%s\n",
+            method->class_()->name()->body().begin(),
+            method->name()->body().begin(),
+            method->spec()->body().begin());
+  }
   return method;
 }
 
