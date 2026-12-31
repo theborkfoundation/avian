@@ -1934,8 +1934,13 @@ uint64_t getStaticObjectField(Thread* t, uintptr_t* arguments)
   PROTECT(t, field);
   ACQUIRE_FIELD_FOR_READ(t, field);
 
-  return reinterpret_cast<uintptr_t>(makeLocalReference(
-      t, fieldAtOffset<object>(c->vmClass()->staticTable(), field->offset())));
+  object v = fieldAtOffset<object>(c->vmClass()->staticTable(), field->offset());
+  if (traceJNI()) {
+    fprintf(stderr, "[jvm] GetStaticObjectField %s.%s -> %s\n",
+            c->vmClass()->name()->body().begin(),
+            field->name()->body().begin(), v ? "obj" : "NULL");
+  }
+  return reinterpret_cast<uintptr_t>(makeLocalReference(t, v));
 }
 
 jobject JNICALL GetStaticObjectField(Thread* t, jclass c, jfieldID field)
