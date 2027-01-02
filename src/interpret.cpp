@@ -40,7 +40,8 @@ class Thread : public vm::Thread {
         sp(0),
         frame(-1),
         code(0),
-        stackPointers(0)
+        reference(0),
+        referenceFrame(0)
   {
   }
 
@@ -48,7 +49,8 @@ class Thread : public vm::Thread {
   unsigned sp;
   int frame;
   GcCode* code;
-  List<unsigned>* stackPointers;
+  Reference* reference;
+  List<Reference*>* referenceFrame;
   uintptr_t stack[0];
 };
 
@@ -217,17 +219,6 @@ inline void pokeLong(Thread* t, unsigned index, uint64_t value)
 
   pokeInt(t, index, value >> 32);
   pokeInt(t, index + 1, value & 0xFFFFFFFF);
-}
-
-inline object* pushReference(Thread* t, object o)
-{
-  if (o) {
-    expect(t, t->sp + 1 < stackSizeInWords(t) / 2);
-    pushObject(t, o);
-    return reinterpret_cast<object*>(t->stack + ((t->sp - 1) * 2) + 1);
-  } else {
-    return 0;
-  }
 }
 
 inline int frameNext(Thread* t, int frame)
@@ -3325,6 +3316,10 @@ class MyProcessor : public Processor {
 
     v->visit(&(t->code));
 
+    for (Reference* r = t->reference; r; r = r->next) {
+      v->visit(&(r->target));
+    }
+
     for (unsigned i = 0; i < t->sp; ++i) {
       if (t->stack[i * 2] == ObjectTag) {
         v->visit(reinterpret_cast<object*>(t->stack + (i * 2) + 1));
@@ -3349,43 +3344,61 @@ class MyProcessor : public Processor {
     return findLineNumber(static_cast<Thread*>(t), method, ip);
   }
 
+  // Track JNI local references separately from the interpreter stack. Native
+  // code can call JNI outside any Java frame, where stack-pushed references are
+  // never unwound and eventually exhaust the interpreter stack.
   virtual object* makeLocalReference(vm::Thread* vmt, object o)
   {
-    Thread* t = static_cast<Thread*>(vmt);
+    if (o) {
+      Thread* t = static_cast<Thread*>(vmt);
 
-    return pushReference(t, o);
+      for (Reference* r = t->reference; r; r = r->next) {
+        if (r->target == o) {
+          acquire(t, r);
+
+          return &(r->target);
+        }
+      }
+
+      Reference* r = new (t->m->heap->allocate(sizeof(Reference)))
+          Reference(o, &(t->reference), false);
+
+      acquire(t, r);
+
+      return &(r->target);
+    } else {
+      return 0;
+    }
   }
 
-  virtual void disposeLocalReference(vm::Thread*, object* r)
+  virtual void disposeLocalReference(vm::Thread* t, object* r)
   {
     if (r) {
-      *r = 0;
+      release(t, reinterpret_cast<Reference*>(r));
     }
   }
 
-  virtual bool pushLocalFrame(vm::Thread* vmt, unsigned capacity)
+  virtual bool pushLocalFrame(vm::Thread* vmt, unsigned)
   {
     Thread* t = static_cast<Thread*>(vmt);
 
-    if (t->sp + capacity < stackSizeInWords(t) / 2) {
-      t->stackPointers = new (t->m->heap)
-          List<unsigned>(t->sp, t->stackPointers);
+    t->referenceFrame = new (t->m->heap->allocate(sizeof(List<Reference*>)))
+        List<Reference*>(t->reference, t->referenceFrame);
 
-      return true;
-    } else {
-      return false;
-    }
+    return true;
   }
 
   virtual void popLocalFrame(vm::Thread* vmt)
   {
     Thread* t = static_cast<Thread*>(vmt);
 
-    List<unsigned>* f = t->stackPointers;
-    t->stackPointers = f->next;
-    t->sp = f->item;
+    List<Reference*>* f = t->referenceFrame;
+    t->referenceFrame = f->next;
+    while (t->reference != f->item) {
+      vm::dispose(t, t->reference);
+    }
 
-    t->m->heap->free(f, sizeof(List<unsigned>));
+    t->m->heap->free(f, sizeof(List<Reference*>));
   }
 
   virtual object invokeArray(vm::Thread* vmt,
